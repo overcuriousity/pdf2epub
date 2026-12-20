@@ -74,37 +74,49 @@ def save_images(images: dict, image_dir: Path) -> None:
     else:
         print("No valid images were found to save")
 
+OCR_MODES = ("fast", "no_ocr", "balanced", "vllm")
+
+
 def convert_pdf(
     input_path: str,
     output_dir: Path,
     max_pages: int = None,
     start_page: int = None,
+    ocr_mode: str = "fast",
 ) -> None:
     """
     Convert a single PDF file to markdown format with enhanced image handling.
     """
     try:
-        from marker.models import create_model_dict
+        from marker.models import create_model_dict, shutdown_models
         from marker.converters.pdf import PdfConverter
 
         models = create_model_dict()
 
-        # Build page_range config. marker-pdf 1.x requires an explicit list of
+        # marker-pdf would otherwise pick 'balanced' on NVIDIA GPUs, which
+        # needs a vLLM server in Docker/Podman. Default to the in-process mode.
+        config = {"mode": ocr_mode}
+        print(f"marker-pdf mode: {ocr_mode}")
+
+        # Build page_range config. marker-pdf requires an explicit list of
         # page indices; there is no "start to end" shorthand. If start_page is
         # given without max_pages we cannot construct the range without knowing
         # the document's page count, so we warn and process all pages instead.
-        config = {}
         if max_pages is not None:
             s = start_page or 0
             config["page_range"] = list(range(s, s + max_pages))
         elif start_page is not None:
             print(
-                "Warning: --start-page requires --max-pages in marker-pdf 1.x "
+                "Warning: --start-page requires --max-pages in marker-pdf "
                 "(no open-ended page range is supported). Processing all pages."
             )
 
         converter = PdfConverter(config=config, artifact_dict=models)
-        rendered = converter(input_path)
+        try:
+            rendered = converter(input_path)
+        finally:
+            # Stops an inference server marker started for 'balanced'/'vllm'.
+            shutdown_models(models)
 
         full_text = rendered.markdown
         images = rendered.images

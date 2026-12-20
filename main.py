@@ -4,18 +4,9 @@ import sys
 from pathlib import Path
 import modules.pdf2md as pdf2md
 import modules.mark2epub as mark2epub
-import torch
-                
 
 
 def main():
-    if torch.cuda.is_available():
-        print("CUDA is available. Using GPU for processing.")
-    elif torch.backends.mps.is_available():
-        print("MPS is available. Using Apple Silicon for processing.")
-    else:
-        print("CUDA is not available. Using CPU for processing.")
-        
     parser = argparse.ArgumentParser(
         description='Convert PDF files to EPUB format via Markdown'
     )
@@ -42,6 +33,17 @@ def main():
         type=int,
         default=None,
         help='Page number to start from'
+    )
+    parser.add_argument(
+        '--ocr-mode',
+        choices=pdf2md.OCR_MODES,
+        default='fast',
+        help=(
+            "marker-pdf conversion mode (default: fast). 'fast' and 'no_ocr' "
+            "run entirely in-process on the CPU. 'balanced' and 'vllm' use a "
+            "vision model served by vLLM in Docker/Podman (NVIDIA GPU) or by "
+            "llama-server (otherwise), which you must have installed."
+        )
     )
     parser.add_argument(
         '--skip-epub',
@@ -93,6 +95,7 @@ def main():
                     markdown_dir,
                     args.max_pages,
                     args.start_page,
+                    args.ocr_mode,
                 )
             
             # Convert Markdown to EPUB unless skipped
