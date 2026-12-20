@@ -155,7 +155,8 @@ def add_pdfs_to_queue(input_path: Path) -> list[Path]:
     queue = []
     
     if input_path.is_dir():
-        pdfs = list(input_path.glob('*.pdf'))
+        pdfs = sorted(f for f in input_path.iterdir()
+                      if f.is_file() and f.suffix.lower() == '.pdf')
         if not pdfs:
             print(f"No PDF files found in directory: {input_path}", file=sys.stderr)
             sys.exit(1)
