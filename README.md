@@ -20,8 +20,10 @@ Convert PDF files to nicely structured Markdown and EPUB format with intelligent
 - PyTorch (with CUDA/ROCm support for GPU acceleration)
 - marker-pdf==1.10.2
 - transformers==4.57.6
-- markdown==3.10.2
-- latex2mathml==3.81.0
+- markdown==3.11.4
+- latex2mathml==3.81.1
+- beautifulsoup4==4.15.0
+- six==1.17.0
 
 ### ⚠️ Python version
 
