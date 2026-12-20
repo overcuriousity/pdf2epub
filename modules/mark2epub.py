@@ -501,7 +501,7 @@ def convert_to_epub(markdown_dir: Path, output_path: Path) -> None:
     if not markdown_dir.exists():
         raise FileNotFoundError(f"Markdown directory not found: {markdown_dir}")
         
-    if not list(markdown_dir.glob('*.md')):
+    if not any(f.is_file() and f.suffix.lower() == '.md' for f in markdown_dir.iterdir()):
         raise ValueError(f"No markdown files found in: {markdown_dir}")
     
     # Generate EPUB file
@@ -533,7 +533,7 @@ def main(args):
         
         # Find all markdown files if not already in metadata
         if not json_data["chapters"]:
-            markdown_files = [f for f in os.listdir(work_dir) if f.endswith('.md')]
+            markdown_files = [f for f in os.listdir(work_dir) if f.lower().endswith('.md')]
             for md_file in sorted(markdown_files):
                 json_data["chapters"].append({
                     "markdown": md_file,
