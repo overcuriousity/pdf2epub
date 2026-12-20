@@ -4,6 +4,13 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # marker-pdf 2.x does not extract figures that 1.x does; upgrade by hand.
+      - dependency-name: marker-pdf
+        update-types: ["version-update:semver-major"]
+      # marker-pdf 1.x requires transformers<5.
+      - dependency-name: transformers
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
