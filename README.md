@@ -11,20 +11,34 @@ Convert PDF files to nicely structured Markdown and EPUB format with intelligent
 - 📝 Clean markdown output with preserved structure
 - 📱 EPUB generation with customizable styling
 - 🌍 Multi-language support
-- 💻 Runs on the CPU by default, no GPU or PyTorch required
-- 🚀 Optional GPU vision-model OCR via marker-pdf (`--ocr-mode balanced`/`vllm`)
+- 🚀 GPU acceleration support (NVIDIA & AMD)
+- 🍎 Apple Silicon support
 
 ## 🛠️ Dependencies
 
 - Python 3.10–3.14 (3.13 recommended, see below)
-- marker-pdf==2.2.1
-- markdown==3.11.4
-- latex2mathml==3.81.1
-- beautifulsoup4==4.15.0
+- PyTorch (with CUDA/ROCm support for GPU acceleration)
+- marker-pdf==1.10.2
+- transformers==4.57.6
+- markdown==3.10.2
+- latex2mathml==3.81.0
 
 ### ⚠️ Python version
 
 Python 3.13 is recommended.
+
+`marker-pdf` constrains `Pillow<11.0.0`, and Pillow only ships Python 3.14
+wheels from 11.3.0 onward. On Python 3.10–3.13 every dependency installs as a
+prebuilt wheel. On 3.14, pip has to build Pillow from source instead: this
+works, but it is slower and requires a working C toolchain plus the image
+library headers Pillow links against. On Debian/Ubuntu install them first:
+
+```bash
+sudo apt install libjpeg-dev zlib1g-dev libtiff-dev libfreetype6-dev libwebp-dev
+```
+
+Without these headers the install fails with
+`RequiredDependencyException: The headers or library files could not be found for jpeg`.
 
 ## 💻 Installation
 
@@ -42,26 +56,35 @@ py -3.13 -m venv .venv
 .venv\Scripts\activate
 ```
 
-2. Install Python dependencies:
+2. Install Python dependencies (this installs PyTorch as well):
 ```bash
 pip install -r requirements.txt
 ```
 
-marker-pdf downloads its models (about 100 MB) on the first run.
+3. GPU acceleration (optional):
 
-3. GPU OCR (optional):
+PyTorch is installed as a dependency in step 2. On Apple Silicon that wheel
+already supports MPS, so no further action is needed. For a specific CUDA or
+ROCm build, reinstall PyTorch using the selector at
+[pytorch.org/get-started/locally](https://pytorch.org/get-started/locally/).
+For example, for AMD GPUs with ROCm:
+```bash
+pip uninstall torch torchvision torchaudio
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/rocm6.2
+```
 
-By default (`--ocr-mode fast`) marker-pdf runs entirely in-process on the CPU,
-including OCR of scanned pages, and needs no GPU. `--ocr-mode balanced` sends
-tables, equations, non-Latin scripts and scanned pages to marker-pdf's vision
-model, and `--ocr-mode vllm` sends every page to it. marker-pdf serves that
-model itself: on an NVIDIA GPU it starts vLLM in Docker or Podman, otherwise it
-starts `llama-server` from llama.cpp, so one of those must be installed. See the
-[marker-pdf documentation](https://github.com/datalab-to/marker) for details.
+4. Verify GPU support:
+```python
+import torch
+print(torch.__version__)  # PyTorch version
+print(torch.cuda.is_available())  # Should return True for NVIDIA
+print(torch.backends.mps.is_available())  # Should return True for Apple Silicon
+print(torch.version.hip)  # Should print ROCm version for AMD
+```
 
 ### 🐳 Docker
 
-An image can be built from the included `Dockerfile`:
+A CPU-only image can be built from the included `Dockerfile`:
 
 ```bash
 docker build -t pdf2epub .
@@ -110,7 +133,6 @@ python main.py [input_path] [output_path] [options]
 Options:
   --max-pages INT          Maximum number of pages to process
   --start-page INT         Page number to start from
-  --ocr-mode MODE          fast (default), no_ocr, balanced or vllm
   --skip-epub              Skip EPUB generation, only create markdown
   --skip-md                Skip markdown generation, use existing markdown files
 ```
@@ -189,5 +211,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## 🙏 Acknowledgments
 
 This project builds upon several excellent open-source libraries:
-- [marker-pdf](https://github.com/datalab-to/marker) for PDF processing
+- [marker-pdf](https://github.com/VikParuchuri/marker) for PDF processing
 - [mark2epub](https://github.com/AlexPof/mark2epub) for markdown conversion
+- [PyTorch](https://pytorch.org/) for GPU acceleration
+- [Transformers](https://huggingface.co/transformers) for advanced text processing
